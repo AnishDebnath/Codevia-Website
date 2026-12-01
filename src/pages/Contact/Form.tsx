@@ -1,18 +1,60 @@
 import React, { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 // ponytail: contact form height perfectly matched to the right-side info stack
 export const Form: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const validateEmail = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return 'Please enter your email address.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      return 'Please enter a valid email address (e.g. name@gmail.com).';
+    }
+    return null;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    const emailMsg = validateEmail(formData.email);
+    if (emailMsg) {
+      setEmailError(emailMsg);
+      return;
+    }
+    if (!formData.name.trim() || !formData.message.trim()) {
+      setError('Please fill in your name and project details.');
+      return;
+    }
+    setSending(true);
+    setError(null);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to send message. Please try again.');
+      }
+
+      setSubmitted(true);
+      setFormData({ name: '', email: '', message: '' });
+    } catch (err: any) {
+      setError(err.message || 'Something went wrong. Please try again later.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -31,24 +73,50 @@ export const Form: React.FC = () => {
             </h2>
 
             {submitted ? (
-              <div className="py-16 sm:py-24 text-center space-y-4 my-auto">
-                <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-2xl font-bold text-[#000534] font-sans">Your message has been sent successfully.</h3>
-                <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed font-sans">
-                  We'll get back to you soon.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="mt-4 px-6 py-2.5 rounded-full bg-[#1F232B] text-white text-xs sm:text-sm font-semibold hover:bg-black transition-colors"
+              <div className="py-12 sm:py-16 text-center space-y-5 my-auto relative rounded-[22px] bg-gradient-to-br from-[#F0F5FF]/70 via-[#F8F2FF]/70 to-[#FFF5F2]/70 border border-purple-100/80 px-6">
+                <motion.div
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                  className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto"
                 >
-                  Send another enquiry
-                </button>
+                  <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <motion.path
+                      d="M5 13l4 4L19 7"
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
+                    />
+                  </svg>
+                </motion.div>
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-purple-200/90 bg-white shadow-xs">
+                  <span className="w-2 h-2 rounded-full bg-gradient-to-r from-[#0127F2] via-[#FF0485] to-[#FFC802]" />
+                  <span className="text-xs font-semibold text-gray-800 tracking-wide font-sans">
+                    Message Sent
+                  </span>
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-bold text-[#000534] font-sans tracking-tight">
+                  Your message has been{' '}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0127F2] via-[#6E0CF8] via-[#FF0485] via-[#FD4918] to-[#FFC802]">
+                    sent successfully.
+                  </span>
+                </h3>
+                <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed font-sans">
+                  Thanks for reaching out. A member of the Codevia team will get back to you within two business days.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="px-7 py-3.5 rounded-full bg-[#1F232B] hover:bg-black text-white text-xs sm:text-sm font-semibold shadow-md hover:shadow-lg transition-all inline-flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 group"
+                  >
+                    <span>Send another enquiry</span>
+                    <span className="w-2 h-2 rounded-full bg-gradient-to-r from-[#0127F2] via-[#FF0485] to-[#FFC802] group-hover:scale-125 transition-transform" />
+                  </button>
+                </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between space-y-6">
+              <form onSubmit={handleSubmit} noValidate className="flex-1 flex flex-col justify-between space-y-6">
                 <div className="space-y-5 sm:space-y-6 flex-1 flex flex-col">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                     {/* Your Name */}
@@ -76,9 +144,24 @@ export const Form: React.FC = () => {
                         required
                         placeholder="john@example.com"
                         value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl bg-white border border-gray-200/90 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all font-sans"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormData({ ...formData, email: val });
+                          if (emailError) setEmailError(validateEmail(val));
+                        }}
+                        onBlur={() => setEmailError(validateEmail(formData.email))}
+                        aria-invalid={Boolean(emailError)}
+                        className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-2 transition-all font-sans ${
+                          emailError
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                            : 'border-gray-200/90 focus:border-purple-500 focus:ring-purple-500/20'
+                        }`}
                       />
+                      {emailError && (
+                        <p className="text-xs text-red-600 font-medium font-sans" role="alert">
+                          {emailError}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -98,13 +181,20 @@ export const Form: React.FC = () => {
                 </div>
 
                 <div className="space-y-3 pt-2">
+                  {error && (
+                    <p className="text-xs sm:text-sm text-red-600 font-medium font-sans" role="alert">
+                      {error}
+                    </p>
+                  )}
+
                   {/* Submit Button */}
                   <div>
                     <button
                       type="submit"
-                      className="px-7 sm:px-8 py-3.5 sm:py-4 bg-[#1F232B] hover:bg-black text-white text-xs sm:text-sm font-semibold rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 group"
+                      disabled={sending}
+                      className="px-7 sm:px-8 py-3.5 sm:py-4 bg-[#1F232B] hover:bg-black disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 group"
                     >
-                      <span>Send Message</span>
+                      <span>{sending ? 'Sending...' : 'Send Message'}</span>
                       <span className="w-2 h-2 rounded-full bg-gradient-to-r from-[#0127F2] via-[#FF0485] to-[#FFC802] group-hover:scale-125 transition-transform" />
                     </button>
                   </div>
