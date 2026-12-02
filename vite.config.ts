@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
-import contactHandler from './api/contact';
+import contactHandler from './api/contact.ts';
 
 // ponytail: dev-only middleware so /api/contact works with `npm run dev` on localhost
 function localApiPlugin(env: Record<string, string>): Plugin {
