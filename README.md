@@ -2,8 +2,6 @@
 
 A modern digital studio and technology agency web experience built with React 19, TypeScript, Tailwind CSS v4, and Vite. Crafted with high-fidelity visual aesthetics, interactive showcase components, and responsive typography.
 
-<!-- ponytail: clean, high-signal documentation without boilerplate bloat -->
-
 ---
 
 ## 🌟 Overview
