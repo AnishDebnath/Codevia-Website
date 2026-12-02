@@ -91,4 +91,4 @@ npm run preview
 
 ## 👨‍💻 Author & Credits
 
-Designed and developed with care by **Anish Debnath**.
+Designed and developed with care by [**Anish Debnath**](https://www.linkedin.com/in/anish-debnath/).
